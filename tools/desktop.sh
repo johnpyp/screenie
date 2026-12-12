@@ -90,7 +90,14 @@ start() {
   # The host's GPU, where there is one: KWin renders without, but takes screenshots
   # only with OpenGL.
   local gpu=()
-  [[ -d /dev/dri ]] && gpu=(--device /dev/dri)
+  if [[ -d /dev/dri ]]; then
+    gpu=(--device /dev/dri)
+    # Rootless Podman otherwise drops the render/video groups that give
+    # the user access to the device. Only crun supports keep-groups.
+    if [[ $(podman info --format '{{.Host.OCIRuntime.Name}}') == crun ]]; then
+      gpu+=(--group-add keep-groups)
+    fi
+  fi
   podman run -d --name "screenie-$name" --userns=keep-id --user "$(id -u):$(id -g)" \
     -v "$ROOT:$ROOT" -v "$target:$target:ro" -v "$rundir:/run/user/1000" \
     "${gpu[@]}" --shm-size=1g "${env[@]}" "localhost/screenie-desktop-$name" \
