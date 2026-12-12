@@ -24,9 +24,9 @@ Workflow:
   (`mise run refs` syncs them). Copyleft ones (GPL, LGPL, …) go in `references/manifest.local.toml`
   instead: same format, gitignored, synced along with it.
 - Add tools that are helpful for you to verify or troubleshoot stuff to `tools/`. python is fine.
-- Non-cargo output (logs, screenshots, samples, scratch files) goes in `.cache/`, never `target/`.
+- Keep logs, screenshots, samples and scratch files in `.cache/`, outside the build outputs.
 - Feel free to install any dep, system or otherwise, you need.
-- Mise for project tooling. `mise run fmt` formats Rust and Python (ruff) alike.
+- Mise for project tooling. `mise run fmt` formats Bazel, Rust and Python.
 - Commit directly to `main` (no feature branches). Intermediate commits don't need to build.
 
 ## Development
@@ -53,12 +53,11 @@ The workspace is split into small crates so builds stay fast; each has a README.
 | `screenie-core` | Geometry, images, snapshots, frame sources |
 
 Building and checking:
-- `cargo build` builds only the app (`default-members`); pass `--workspace` for the rest:
-  `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
-- `--release` is tuned for quick rebuilds while developing (incremental, no LTO). The `dist`
-  profile (thin LTO, one codegen unit, `target/dist/`) is what the README tells users to install.
-- The binary is stamped with its git commit (`build.rs`); a daemon from another build is
-  replaced by the next command, so `cargo build --release` and run is the whole upgrade loop.
+- See `CONTRIBUTING.md` for setup and dependencies. `bazel build //...` builds the workspace,
+  `bazel test //...` runs the display-free tests and `bazel build --config=clippy //...` lints it.
+- `bazel build -c opt //:screenie` builds the app for daily use. `bazel/status.sh` stamps it
+  with the Git commit. The next command replaces an idle daemon from another build.
+- `bazel build //:dist` uses thin LTO and one codegen unit for the release archive.
 - The top-level README's config examples are parsed by a test in `screenie-config`.
 - `SCREENIE_LOG=debug` for more logging; the daemon logs to `$XDG_STATE_HOME/screenie/daemon.log`.
 
@@ -67,21 +66,21 @@ pointer and keyboard, and an image diff:
 
 ```sh
 tools/session.sh start && source $XDG_RUNTIME_DIR/screenie-session.env
-cargo run -p screenie -- shot
-cargo run -p wlinput -- drag 100 100 800 600 15
+bazel run -c opt //:screenie -- shot
+bazel run -c opt //tools/wlinput -- drag 100 100 800 600 15
 tools/session.sh shot .cache/session.png
-python3 tools/imgdiff.py a.png b.png
-uv run --project tests/e2e tools/rec_stress.py screen 6   # recording frame rate at 4K
+bazel run //tools:imgdiff -- a.png b.png
+bazel run -c opt //tools:rec_stress -- screen 6   # recording frame rate at 4K
 ```
 
 GNOME and KDE Plasma run headless in podman containers (Fedora images, real gnome-shell and
 kwin_wayland with two virtual outputs, D-Bus, PipeWire, the portals), with the repository
-and target directory mounted at the same paths, so a host build runs inside as is:
+and Bazel output directory mounted at the same paths, so a host build runs inside as is:
 
 ```sh
 tools/desktop.sh build                       # once
 tools/desktop.sh start gnome                 # or kde, or gnome48; home is .cache/desktop/<name>/home
-tools/desktop.sh run gnome target/release/screenie shot all
+tools/desktop.sh run gnome bazel-bin/crates/screenie/screenie shot all
 printf 'key Print\nsleep 2\n' | tools/desktop.sh input gnome -   # one input session per script
 tools/desktop.sh shot gnome .cache/gnome.png
 ```
@@ -98,11 +97,11 @@ state and home. `mise run test:e2e` (or `mise run test:e2e -- -k save_as -x`). S
 
 The workflows, in `.github/workflows/`:
 
-- `ci.yml` runs fmt, clippy and the tests on every push. The e2e tests don't run in CI,
+- `ci.yml` runs Buildifier, rustfmt, Clippy and tests on every push. The e2e tests don't run in CI,
   as the runners' sway is too old.
-- `package.yml` builds the release archives for x86_64 and aarch64 with `tools/dist.py`
-  (run it locally for the same archive in `.cache/dist/`). Run it by hand to get them
-  from a branch.
+- `package.yml` builds the release archives for x86_64 and aarch64 with
+  `bazel test //tools:dist_test` (archive and checksum in `bazel-bin/dist/`). Run it
+  by hand to get them from a branch.
 - `packslip.yml` signs the archives' [packslip](https://packslip.dev) (described by
   `tools/packslip.py`), which mise installs from. Its path is the signer installers pin:
   never rename it, or sign anywhere else.
@@ -114,8 +113,8 @@ The workflows, in `.github/workflows/`:
   on the tag. Pushing a tag by hand does the same.
 
 `mise run ci` runs CI's jobs locally with act, in podman (`systemctl --user start
-podman.socket`), in images of GitHub's runners (`.actrc`); `mise run ci:package` builds
-the archives that way.
+podman.socket`), in images of GitHub's runners (`.actrc`). `mise run ci:package` builds
+the x86_64 archive that way.
 
 `flake.nix` packages screenie (`nix/package.nix`: the dist profile, man pages, the desktop
 entry, and GStreamer's plugin directories built in as `SCREENIE_GST_PLUGIN_PATH`, not
