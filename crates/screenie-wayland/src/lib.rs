@@ -325,26 +325,7 @@ impl Capturer {
             .map(|&i| self.new_capture(Target::Output(i), cursor, None))
             .collect();
 
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            for &slot in &slots {
-                self.drive(slot)?;
-            }
-            let pending = slots.iter().any(|&s| {
-                matches!(
-                    self.state.captures[s].phase,
-                    Phase::Negotiating | Phase::Copying
-                )
-            });
-            if !pending {
-                break;
-            }
-            let now = Instant::now();
-            if now >= deadline {
-                return Err(Error::Timeout);
-            }
-            self.dispatch_timeout(deadline - now)?;
-        }
+        self.wait_for_captures(&slots, Duration::from_secs(5))?;
 
         let mut captures = Vec::with_capacity(slots.len());
         for (&slot, &output) in slots.iter().zip(&indices) {
@@ -626,6 +607,30 @@ impl Capturer {
                 frame: None,
                 region,
             },
+        }
+    }
+
+    /// Drive all the requested captures until each has a frame or an error.
+    fn wait_for_captures(&mut self, slots: &[usize], timeout: Duration) -> Result<()> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            for &slot in slots {
+                self.drive(slot)?;
+            }
+            let pending = slots.iter().any(|&s| {
+                matches!(
+                    self.state.captures[s].phase,
+                    Phase::Negotiating | Phase::Copying
+                )
+            });
+            if !pending {
+                return Ok(());
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                return Err(Error::Timeout);
+            }
+            self.dispatch_timeout(deadline - now)?;
         }
     }
 
@@ -1270,6 +1275,11 @@ impl FrameStream {
         &self.capture().phase
     }
 
+    fn window_closed(&self) -> bool {
+        matches!(self.capture().target, Target::Toplevel(i)
+            if self.capturer.state.toplevels[i].info.closed)
+    }
+
     /// Ask for the next frame if it's due (or will be, by the time it comes), else say
     /// when to.
     fn request(&mut self) -> Result<Option<Instant>> {
@@ -1298,6 +1308,11 @@ impl FrameStream {
     pub fn next_frame(&mut self, timeout: Duration) -> Result<Option<Frame>> {
         let deadline = Instant::now() + timeout;
         loop {
+            // wlroots can deliver a final, empty frame between the window's
+            // closed event and the capture session's stopped event.
+            if self.window_closed() {
+                return Err(Error::Stopped);
+            }
             let due = self.request()?;
             self.update_cursors();
             match self.phase() {
@@ -1320,9 +1335,12 @@ impl FrameStream {
                         continue;
                     }
                     let ready = self.capturer.take_ready(self.slot)?;
-                    // Get the compositor working on the next frame (if it's due) while
-                    // this one is read.
-                    self.request()?;
+                    // The first frame lets the encoder choose a buffer type. A second
+                    // copy now could wait for damage and stall that switch. After
+                    // negotiation, overlap capture with reading the current frame.
+                    if self.stats.frames > 0 {
+                        self.request()?;
+                    }
                     self.stats.frames += 1;
                     let pixels = match ready {
                         Ready::Shm {
@@ -1438,6 +1456,12 @@ impl FrameStream {
             }
         };
         self.capturer.state.captures[self.slot].gpu = gpu;
+        // A cursor update while the new session starts must not replay a frame
+        // in the previous session's memory type.
+        if let Some(overlay) = &mut self.overlay {
+            overlay.last = None;
+            overlay.wake = None;
+        }
         self.capturer.restart(self.slot);
         Ok(())
     }
@@ -1482,26 +1506,27 @@ impl FrameStream {
             Protocol::Wlr { region, .. } => *region,
             Protocol::Ext { .. } => None,
         };
+        // On wlroots two sessions for the same window share a source. A
+        // pending copy waiting for damage can starve the snapshot on a still
+        // window, so give the snapshot sole use of the source.
+        let restart = matches!(target, Target::Toplevel(_))
+            && matches!(
+                self.phase(),
+                Phase::Negotiating | Phase::Copying | Phase::Ready
+            );
+        if restart {
+            self.requested = None;
+            self.capturer.suspend(self.slot);
+        }
         let slot = self.capturer.new_capture(target, cursor, region);
-        let deadline = Instant::now() + Duration::from_secs(2);
-        let image = loop {
-            self.capturer.drive(slot)?;
-            if self.capturer.state.captures[slot].phase == Phase::Ready {
-                break self.capturer.take_image(slot);
-            }
-            if matches!(
-                self.capturer.state.captures[slot].phase,
-                Phase::Failed(_) | Phase::Stopped
-            ) {
-                break self.capturer.take_image(slot);
-            }
-            let now = Instant::now();
-            if now >= deadline {
-                break Err(Error::Timeout);
-            }
-            self.capturer.dispatch_timeout(deadline - now)?;
-        };
+        let image = self
+            .capturer
+            .wait_for_captures(&[slot], Duration::from_secs(2))
+            .and_then(|()| self.capturer.take_image(slot));
         self.capturer.release(slot);
+        if restart {
+            self.capturer.restart(self.slot);
+        }
         let image = image?;
         Ok(match &self.crop {
             Some(crop) => image.crop(crop.pixels(image.width(), image.height())),
@@ -1545,6 +1570,9 @@ impl screenie_core::FrameSource for FrameStream {
     }
 
     fn snapshot(&mut self) -> Option<Image> {
+        if self.window_closed() || *self.phase() == Phase::Stopped {
+            return None;
+        }
         FrameStream::snapshot(self)
             .map_err(|e| tracing::warn!("snapshot of the stream failed: {e}"))
             .ok()

@@ -108,6 +108,16 @@ def is_red(pixel):
     return r > 180 and g < 80 and b < 80
 
 
+def assert_red_window(video):
+    """Check every frame, including the first and the one at window close."""
+    assert video, "no frames"
+    for i, frame in enumerate(video):
+        width, height = frame.size
+        assert is_red(frame.getpixel((width * 3 // 4, height * 3 // 4))), (
+            f"frame {i} isn't the window"
+        )
+
+
 def record_window(daemon, input, window, out, *args):
     """`screenie record ARGS`, picking `window` in the selector (switched to window mode
     with its key, unless ARGS start there)."""
@@ -149,13 +159,8 @@ def test_a_picked_window_is_recorded_by_itself(session, daemon, input, home, sol
 
     record_and_stop(daemon, input, target, out, during)
     video = frames(out, home / "frames")
-    assert video, "no frames"
-    width, height = video[0].size
-    assert about((width, height), (w, h))  # the window's size, not the screen's
-    for i, frame in enumerate(video):
-        assert is_red(frame.getpixel((width * 3 // 4, height * 3 // 4))), (
-            f"frame {i} isn't the window"
-        )
+    assert_red_window(video)
+    assert about(video[0].size, (w, h))  # the window's size, not the screen's
     daemon.assert_healthy()
 
 
@@ -189,7 +194,7 @@ def test_closing_the_recorded_window_saves_the_recording(session, daemon, input,
     session.swaymsg("[app_id=target] kill")
     daemon.wait_log(r"recording saved", after=mark, timeout=15)
     daemon.wait_status("idle")
-    assert frames(out, home / "frames")
+    assert_red_window(frames(out, home / "frames"))
     daemon.assert_healthy()
 
 
@@ -204,9 +209,9 @@ def test_record_window_records_the_focused_one(daemon, home, solid):
     assert daemon.cli("record", "stop").returncode == 0
     daemon.wait_log(r"recording saved", after=mark, timeout=15)
     video = frames(out, home / "frames")
-    width, height = video[0].size
-    assert about((width, height), (w, h))
-    assert is_red(video[-1].getpixel((width * 3 // 4, height * 3 // 4)))
+    assert_red_window(video)
+    assert about(video[0].size, (w, h))
+    assert "snapshot of the stream failed" not in daemon.log()[mark:]
     daemon.assert_healthy()
 
 
@@ -222,7 +227,9 @@ def test_the_pointer_is_drawn_over_a_recorded_window(daemon, input, home, solid)
     daemon.wait_log(r"drawing the pointer", after=mark)
     assert daemon.cli("record", "stop").returncode == 0
     daemon.wait_log(r"recording saved", after=mark, timeout=15)
-    last = frames(out, home / "frames")[-1]
+    video = frames(out, home / "frames")
+    assert_red_window(video)
+    last = video[-1]
     width, height = last.size
     around = [
         last.getpixel((width // 2 + dx, height // 2 + dy))
@@ -230,5 +237,5 @@ def test_the_pointer_is_drawn_over_a_recorded_window(daemon, input, home, solid)
         for dy in range(-16, 17)
     ]
     assert not all(map(is_red, around)), "no pointer at the window's centre"
-    assert is_red(last.getpixel((width // 4, height // 4)))
+    assert "the first frame wasn't a GPU buffer" not in daemon.log()[mark:]
     daemon.assert_healthy()

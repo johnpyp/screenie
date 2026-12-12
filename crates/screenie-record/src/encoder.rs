@@ -316,8 +316,14 @@ impl Encoder {
                 "{}{prefix}postproc \
                  ! video/x-raw(memory:VAMemory),format={format},width={width},height={height},pixel-aspect-ratio=1/1",
                 if pointer {
+                    // Force a fresh texture even when the pointer leaves the
+                    // window and the compositor passes the input straight through.
+                    // Exporting that texture as-is can fail for tiled DMA-BUFs or
+                    // give VA-API black frames on AMD.
                     format!(
-                        "glupload ! {DRAW_POINTER} ! gldownload ! video/x-raw(memory:DMABuf) ! "
+                        "glupload ! {DRAW_POINTER} ! glcolorconvert \
+                         ! video/x-raw(memory:GLMemory),format=BGRA \
+                         ! gldownload ! video/x-raw(memory:DMABuf) ! "
                     )
                 } else {
                     String::new()
