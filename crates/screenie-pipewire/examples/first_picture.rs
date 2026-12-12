@@ -1,5 +1,5 @@
 //! Read a video node's first picture from the session's PipeWire daemon, as a still is
-//! read from a cast: `cargo run -p screenie-pipewire --example first_picture -- NODE`.
+//! read from a cast: `bazel run //crates/screenie-pipewire:first_picture -- NODE`.
 //! A test node: `gst-launch-1.0 videotestsrc ! pipewiresink mode=provide`.
 
 use std::process::ExitCode;

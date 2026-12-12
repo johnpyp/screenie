@@ -1,10 +1,10 @@
 name: Set up
-description: The system libraries screenie builds against (and libclang and new enough headers, for PipeWire's bindings), and stable Rust.
+description: The system libraries screenie builds against (and libclang and new enough headers, for PipeWire's bindings), and Bazel.
 
 inputs:
-  components:
-    description: Extra rustup components, comma-separated.
-    default: ""
+  cache:
+    description: Cache Bazel outputs for CI on this runner.
+    default: "false"
 
 runs:
   using: composite
@@ -21,7 +21,7 @@ runs:
           awk '$1 == "ii" { print $2 }' || true)
         if [ -n "$conflicting" ]; then sudo apt-get remove -y -q $conflicting; fi
         sudo apt-get update -qq
-        sudo apt-get install -y -q --no-install-recommends \
+        sudo apt-get install -y -q --no-install-recommends build-essential pkg-config clang lld \
           libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev \
           libxkbcommon-dev libxkbcommon-x11-dev libgbm-dev libfontconfig-dev libclang-dev
 
@@ -31,7 +31,10 @@ runs:
       run: |
         "$GITHUB_ACTION_PATH/pipewire-headers.sh" "$RUNNER_TEMP/pipewire-headers"
 
-    # Before rust-cache, which keys on the compiler's version.
-    - uses: dtolnay/rust-toolchain@stable
+    - uses: bazel-contrib/setup-bazel@e1614ab8b64f375e8e1d6885bc7d47f72e8bd0b1 # 0.19.2
       with:
-        components: ${{ inputs.components }}
+        bazelisk-version: 1.31.0
+        bazelisk-cache: ${{ inputs.cache == 'true' && !env.ACT }}
+        repository-cache: ${{ inputs.cache == 'true' && !env.ACT }}
+        disk-cache: ${{ inputs.cache == 'true' && !env.ACT && github.job || 'false' }}
+        cache-save: ${{ github.ref == 'refs/heads/main' }}

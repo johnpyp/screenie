@@ -28,7 +28,7 @@ assets() {
     https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Ice.tar.xz
   [[ -f $ASSETS/jbm.tar.xz ]] || curl -sSLf -o "$ASSETS/jbm.tar.xz" \
     https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
-  [[ -f $ASSETS/wallpaper.png ]] || uv run -q --script "$ROOT/tools/demo/wallpaper.py" "$ASSETS/wallpaper.png"
+  [[ -f $ASSETS/wallpaper.png ]] || "$ROOT/bazel-bin/tools/demo/wallpaper" "$ASSETS/wallpaper.png"
 }
 
 prepare_home() {
@@ -39,7 +39,7 @@ prepare_home() {
   tar -xJf "$ASSETS/bibata.tar.xz" -C "$HOME_DIR/.local/share/icons"
   tar -xJf "$ASSETS/jbm.tar.xz" -C "$HOME_DIR/.local/share/fonts/JetBrainsMonoNerd" \
     --wildcards 'JetBrainsMonoNerdFont-*.ttf'
-  ln -sf "$ROOT/target/release/screenie" "$HOME_DIR/.local/bin/screenie"
+  ln -sf "$(readlink -f "$ROOT/bazel-bin/crates/screenie/screenie")" "$HOME_DIR/.local/bin/screenie"
   sed -i "s|@WALLPAPER@|$ASSETS/wallpaper.png|; s|@STATE@|$STATE|" "$HOME_DIR/.config/sway/config"
 }
 
@@ -66,7 +66,7 @@ start() {
     echo "desktop already running; source $ENV_FILE"
     return 0
   fi
-  [[ -x $ROOT/target/release/screenie ]] || cargo build --release -p screenie
+  (cd "$ROOT" && bazel build -c opt //:screenie //tools/demo:wallpaper //tools/demo:run)
   assets
   prepare_home
   mkdir -p "$STATE"

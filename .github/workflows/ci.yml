@@ -4,8 +4,17 @@ name: CI
 on:
   push:
     branches: [main]
-    # Only Rust and Cargo changes, and what the crates embed.
     paths: &paths
+      - ".bazel*"
+      - "**/*.bazel"
+      - "**/*.bzl"
+      - "MODULE.bazel.lock"
+      - "bazel/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "tests/**"
+      - "tools/**"
+      - "LICENSE"
       - "**/*.rs"
       - "**/Cargo.toml"
       - "Cargo.lock"
@@ -15,6 +24,7 @@ on:
       - "!**/*.md"
       - "README.md" # a test parses its config examples
       - ".github/workflows/ci.yml"
+      - ".github/workflows/package.yml"
       - ".github/actions/**"
   pull_request:
     paths: *paths
@@ -31,16 +41,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  CARGO_TERM_COLOR: always
-  # Nothing here runs a debugger, and without line tables the cached target dirs are
-  # smaller, so they save and restore faster.
-  CARGO_PROFILE_DEV_DEBUG: 0
-
-# Caching: lint and test each keep their target dir with Swatinem/rust-cache
-# (dependencies only; the workspace's crates are rebuilt). Only main saves, so pull
-# requests and tags build on main's cache without adding their own and evicting it.
-
 jobs:
   lint:
     runs-on: ubuntu-24.04
@@ -51,20 +51,16 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          components: clippy, rustfmt
-      - run: cargo fmt --all --check
+          cache: "true"
+      - run: bazel run --config=ci //bazel:buildifier_check
+      - run: bazel build --config=ci --config=fmt //...
       # The GNOME Shell extension only runs in GNOME Shell, at login: at least it parses.
       - name: Check the GNOME Shell extension parses
         run: |
           for f in crates/screenie-desktop/extension/*.js; do
             node --input-type=module --check < "$f" || { echo "::error file=$f::Doesn't parse"; exit 1; }
           done
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          # Keep the dependencies built before a lint failed.
-          cache-on-failure: true
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: bazel build --config=ci --config=clippy //...
 
   test:
     runs-on: ubuntu-24.04
@@ -74,8 +70,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - uses: Swatinem/rust-cache@v2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          cache-on-failure: true
-      - run: cargo test --workspace --locked
+          cache: "true"
+      - run: bazel test --config=ci //...

@@ -12,9 +12,12 @@ import subprocess
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from python.runfiles import Runfiles
+
+ROOT = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"])
 DEMO = ROOT / ".cache" / "demo"
-WLINPUT = ROOT / "target" / "release" / "wlinput"
+RUNFILES = Runfiles.Create()
+WLINPUT = RUNFILES.Rlocation("_main/tools/wlinput/wlinput")
 ENV_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "screenie-demo.env"
 
 

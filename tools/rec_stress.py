@@ -5,7 +5,7 @@ it (needs the weston package), records it with a throwaway daemon, and prints th
 count and every gap in the video's timestamps. Usage (the session from tools/session.sh
 must be running):
 
-    uv run --project tests/e2e tools/rec_stress.py [window|screen|region] [seconds] [recording settings] [GST_DEBUG]
+    bazel run -c opt //tools:rec_stress -- [window|screen|region] [seconds] [recording settings] [GST_DEBUG]
 
 `region` records an odd-sized part of the output around the demo, which exercises cropping.
 
@@ -24,10 +24,10 @@ import tempfile
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/e2e"))
 from harness import Daemon, Input, Session, wait_for
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"])
+(ROOT / ".cache").mkdir(exist_ok=True)
 mode = sys.argv[1] if len(sys.argv) > 1 else "window"
 seconds = float(sys.argv[2]) if len(sys.argv) > 2 else 8
 settings = sys.argv[3] if len(sys.argv) > 3 else ""

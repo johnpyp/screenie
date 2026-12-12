@@ -1,0 +1,63 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_test.bzl", "py_test")
+load("@screenie_metadata//:defs.bzl", "REPOSITORY", "VERSION")
+
+exports_files(
+    ["session.sh"],
+    visibility = ["//tests/e2e:__pkg__"],
+)
+
+py_binary(
+    name = "rec_stress",
+    srcs = ["rec_stress.py"],
+    deps = ["//tests/e2e:harness"],
+)
+
+py_binary(
+    name = "scanout",
+    srcs = ["scanout.py"],
+    deps = ["//tests/e2e:harness"],
+)
+
+py_binary(
+    name = "dist",
+    srcs = ["dist.py"],
+    visibility = ["//:__pkg__"],
+)
+
+py_binary(
+    name = "imgdiff",
+    srcs = ["imgdiff.py"],
+    deps = [
+        "@screenie_pypi//numpy",
+        "@screenie_pypi//pillow",
+    ],
+)
+
+py_binary(
+    name = "fetch_references",
+    srcs = ["fetch_references.py"],
+)
+
+py_binary(
+    name = "packslip",
+    srcs = ["packslip.py"],
+)
+
+py_binary(
+    name = "bump_version",
+    srcs = ["bump_version.py"],
+)
+
+py_test(
+    name = "dist_test",
+    size = "small",
+    srcs = ["dist_test.py"],
+    args = [
+        VERSION,
+        REPOSITORY,
+        "$(rootpaths //:dist)",
+    ],
+    data = ["//:dist"],
+    tags = ["manual"],
+)

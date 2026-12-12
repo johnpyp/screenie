@@ -11,7 +11,7 @@ fullscreen, uncapped `weston-simple-egl` on the first, records it (the whole out
 the window by itself) with a throwaway daemon, and prints what wlroots logged about
 direct scanout at each step. Doesn't touch the session from tools/session.sh. Usage:
 
-    uv run --project tests/e2e tools/scanout.py [screen|window] [seconds] [recording settings]
+    bazel run -c opt //tools:scanout -- [screen|window] [seconds] [recording settings]
 
 e.g. `... screen 3 "cursor: true"` to see what recording the pointer costs.
 
@@ -28,10 +28,10 @@ import tempfile
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/e2e"))
 from harness import Daemon, Input, Session, wait_for
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"])
+(ROOT / ".cache").mkdir(exist_ok=True)
 mode = sys.argv[1] if len(sys.argv) > 1 else "screen"
 seconds = float(sys.argv[2]) if len(sys.argv) > 2 else 3
 settings = sys.argv[3] if len(sys.argv) > 3 else ""

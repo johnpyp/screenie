@@ -75,7 +75,11 @@ Why screenie is built the way it is. Change these deliberately, not by drift.
 - **Small crates** for compile times, each with a README. Pure interaction models
   (`selector::model`, `editor::Session`) are unit-tested without GPUI; the real daemon is
   tested end to end in a headless sway session (`tests/e2e`).
-- **Release profile tuned for daily use** (incremental, no LTO); `dist` is for packaging.
+- **Bazel builds and tests the workspace.** Each crate declares its own targets.
+  Cargo manifests and `Cargo.lock` supply the Rust dependency graph for Bazel,
+  rust-analyzer and Nix. `-c opt` is for daily use. `//:dist` applies thin LTO and
+  one codegen unit to the binary it packages. The Nix build uses Cargo's matching
+  `dist` profile.
 - **Releases are archives built on the oldest Ubuntu runners** (glibc 2.35), linked
   against the system's GStreamer, so one build runs on most distributions. The archive
   is laid out like a prefix (`bin/`, `share/man/`), which is what mise's github backend

@@ -15,3 +15,6 @@ __pycache__/
 
 # nix build
 /result
+
+# Bazel's output and runfiles symlinks
+/bazel-*

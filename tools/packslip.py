@@ -14,13 +14,14 @@ by itself, taken from what's in them:
   listed, not written;
 - `screenie completions` for every shell, for those without a script in the archive.
 
-The Packslip workflow runs it on tools/dist.py's archives. To look at the result locally:
+The Packslip workflow runs it on the archives from //:dist. To look at the result locally:
 
-    tools/dist.py && tools/packslip.py .cache/dist/*.tar.gz > .cache/release.toml
+    bazel build //:dist
+    tools/packslip.py bazel-bin/dist/*.tar.gz > .cache/release.toml
     packslip keygen --out .cache/packslip.key
     packslip create --key .cache/packslip.key --no-log --out .cache \\
       --project github.com/johnpyp/screenie --version VERSION \\
-      --manifest .cache/release.toml .cache/dist/*.tar.gz
+      --manifest .cache/release.toml bazel-bin/dist/*.tar.gz
     packslip show .cache/packslip.sigstore.json
 """
 

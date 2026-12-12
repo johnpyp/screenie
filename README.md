@@ -103,11 +103,12 @@ bash and fish find the completions there; zsh does once
 
 ### Building from source
 
-You need [Rust](https://rustup.rs) 1.98 or newer, and on Debian or Ubuntu the plugins
-above plus:
+Install [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`. It selects the
+version in `.bazelversion` and Bazel downloads the Rust toolchain. On Debian or Ubuntu
+you also need the plugins above and these development packages (PipeWire 1.0 or newer):
 
 ```sh
-sudo apt install build-essential pkg-config \
+sudo apt install build-essential pkg-config clang lld \
   libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev \
   libxkbcommon-dev libxkbcommon-x11-dev libgbm-dev libfontconfig-dev libclang-dev
 ```
@@ -124,9 +125,9 @@ Then:
 
 ```sh
 git clone https://github.com/johnpyp/screenie && cd screenie
-cargo build --profile dist
-install -Dm755 target/dist/screenie ~/.local/bin/screenie
-target/dist/screenie man ~/.local/share/man
+bazel build //:dist
+mkdir -p ~/.local
+tar -xzf bazel-bin/dist/screenie-*.tar.gz -C ~/.local --strip-components=1 --wildcards '*/bin/*' '*/share/*'
 ```
 
 ## Getting started

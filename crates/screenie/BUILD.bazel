@@ -1,0 +1,24 @@
+load("@crates//screenie:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("@screenie_metadata//:defs.bzl", "REPOSITORY", "VERSION")
+
+rust_binary(
+    name = "screenie",
+    srcs = glob(["src/**/*.rs"]),
+    rustc_env = {"CARGO_PKG_REPOSITORY": REPOSITORY},
+    rustc_env_files = ["//bazel:commit"],
+    version = VERSION,
+    visibility = [
+        "//:__pkg__",
+        "//tests/e2e:__pkg__",
+    ],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie_test",
+    size = "small",
+    crate = ":screenie",
+    version = VERSION,
+)

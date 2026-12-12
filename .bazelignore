@@ -1,0 +1,7 @@
+.cache
+.git
+.venv
+references
+result
+target
+tests/e2e/.venv

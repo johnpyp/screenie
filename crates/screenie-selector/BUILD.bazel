@@ -1,0 +1,32 @@
+load("@crates//screenie-selector:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "screenie-selector",
+    srcs = glob(["src/**/*.rs"]),
+    visibility = ["//crates:__subpackages__"],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-selector_test",
+    size = "small",
+    crate = ":screenie-selector",
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_binary(
+    name = "select",
+    srcs = ["examples/select.rs"],
+    crate_root = "examples/select.rs",
+    deps = [
+        ":screenie-selector",
+        "//crates/screenie-capture",
+        "//crates/screenie-config",
+        "//crates/screenie-ui-kit",
+        "@crates//gpui-kit",
+        "@crates//tracing-subscriber",
+    ],
+)

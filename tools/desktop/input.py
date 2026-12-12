@@ -139,7 +139,7 @@ class Gnome:
 class Kde:
     """wlinput, kept running, on KWin's fake input."""
 
-    WLINPUT = Path(__file__).resolve().parents[2] / "target/debug/wlinput"
+    WLINPUT = Path(__file__).resolve().parents[2] / "bazel-bin/tools/wlinput/wlinput"
 
     def __init__(self):
         exe = os.path.realpath(self.WLINPUT)

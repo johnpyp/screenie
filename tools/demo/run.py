@@ -1,10 +1,9 @@
-#!/usr/bin/env python3
 """Play the feature tour on the demo desktop (tools/demo/desktop.sh start first).
 
-    tools/demo/run.py video    # record it: .cache/demo/raw.mkv + timeline.json
-    tools/demo/run.py stills   # the same tour, stopping for screenshots: .cache/demo/stills/
+    bazel run -c opt //tools/demo:run -- video    # record it: .cache/demo/raw.mkv + timeline.json
+    bazel run -c opt //tools/demo:run -- stills   # the same tour, stopping for screenshots: .cache/demo/stills/
 
-Then `tools/demo/render.py` turns the recording into the finished video.
+Then `bazel run //tools/demo:render` turns the recording into the finished video.
 
 Coordinates are logical (the desktop is 1920x1080 at 2x). Window positions come from
 sway; card positions from screenie's card layout (see `Cards`).
@@ -18,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from demo import DEMO, ROOT, Input, Timeline, desktop_env
+from demo import DEMO, ROOT, RUNFILES, Input, Timeline, desktop_env
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "video"
 ENV = desktop_env()
@@ -89,7 +88,8 @@ class Tour:
         self.cards = Cards()
         self.recorder = None
         self.load = subprocess.Popen(
-            [sys.executable, str(ROOT / "tools/demo/load.py"), "12"], start_new_session=True
+            [sys.executable, RUNFILES.Rlocation("_main/tools/demo/load.py"), "12"],
+            start_new_session=True,
         )
 
     # Pacing and annotations for the video.

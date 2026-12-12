@@ -1,0 +1,41 @@
+load("@bazel_lib//lib:expand_template.bzl", "expand_template")
+load("@buildifier_prebuilt//:rules.bzl", "buildifier")
+
+# Only pass the commit and date to rustc. The full status also contains the
+# build host, username and time, which would prevent cache reuse.
+expand_template(
+    name = "commit",
+    out = "commit.env",
+    stamp = 1,
+    stamp_substitutions = {
+        "{COMMIT}": "{{STABLE_SCREENIE_COMMIT}}",
+        "{DATE}": "{{STABLE_SCREENIE_DATE}}",
+    },
+    template = [
+        "SCREENIE_COMMIT={COMMIT}",
+        "SCREENIE_COMMIT_DATE={DATE}",
+    ],
+    visibility = ["//crates/screenie:__pkg__"],
+)
+
+# Keep local caches, reference checkouts and virtual environments out of formatting.
+_EXCLUDE = [
+    "./.cache",
+    "./.git",
+    "./references",
+    "./result",
+    "./target",
+    "*/.venv",
+]
+
+buildifier(
+    name = "buildifier",
+    exclude_patterns = _EXCLUDE,
+)
+
+buildifier(
+    name = "buildifier_check",
+    exclude_patterns = _EXCLUDE,
+    lint_mode = "warn",
+    mode = "diff",
+)

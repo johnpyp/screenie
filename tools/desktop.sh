@@ -2,8 +2,8 @@
 # Headless GNOME and KDE Plasma sessions in containers (podman), for developing screenie
 # on the desktops without wlroots' protocols. Each runs the real compositor (gnome-shell,
 # kwin_wayland) with two virtual outputs, a D-Bus session, PipeWire and the desktop's
-# portals, in a Fedora image (tools/desktop/*.Containerfile). The repository and cargo's
-# target directory are mounted at the same paths, so a host build runs inside as is.
+# portals, in a Fedora image (tools/desktop/*.Containerfile). The repository and Bazel's
+# output directory are mounted at the same paths, so a host build runs inside as is.
 #
 # Sessions: gnome and kde (Fedora 44: GNOME 50, Plasma 6.7), and gnome48 (Fedora 42),
 # for what GNOME changed in 49.
@@ -56,7 +56,8 @@ fedora() {
 
 build() {
   local name release
-  for name in ${@:-gnome kde}; do
+  if (( $# == 0 )); then set -- gnome kde; fi
+  for name in "$@"; do
     name=$(desktop "$name")
     release=$(fedora "$name")
     podman build --build-arg "FEDORA=$release" -t "screenie-desktop-common:$release" \
@@ -68,13 +69,14 @@ build() {
 
 start() {
   local name=$1 rundir="$RUNTIME/screenie-$1" home="$ROOT/.cache/desktop/$1/home"
+  # Mount all configurations so switching between opt and fastbuild keeps working.
+  local target
+  (cd "$ROOT" && bazel build -c opt //:screenie //tools/wlinput)
+  target="$(readlink -f "$ROOT/bazel-out")"
   podman rm -f "screenie-$name" >/dev/null 2>&1 || true
   rm -rf "$rundir"
   mkdir -p "$rundir" "$home"
   chmod 700 "$rundir"
-  # cargo's target directory may be a link out of the repository.
-  local target
-  target="$(readlink -f "$ROOT/target")"
   local env=(
     -e XDG_RUNTIME_DIR=/run/user/1000 -e HOME="$home" -e XDG_SESSION_TYPE=wayland
     -e WAYLAND_DISPLAY=wayland-0
@@ -139,7 +141,7 @@ input)
   name=$(desktop "${2:-}")
   shift 2
   # KWin's input goes through wlinput.
-  [[ $(kind "$name") == kde ]] && cargo build -q -p wlinput
+  [[ $(kind "$name") == kde ]] && (cd "$ROOT" && bazel build -c opt //tools/wlinput)
   run "$name" python3 "$HERE/input.py" "$@"
   ;;
 logs) podman logs "screenie-$(desktop "${2:-}")" 2>&1 | grep -v -E 'mod\.rt|RTKit|wp-internal|libcamera' ;;

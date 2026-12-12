@@ -2,7 +2,7 @@
 //! canvas tiles it touches, in parallel (as `screenie-editor`'s raster does), and the
 //! export.
 //!
-//! cargo run --release -p screenie-annotate --example bench -- [WIDTH HEIGHT SCALE]
+//! bazel run -c opt //crates/screenie-annotate:bench -- [WIDTH HEIGHT SCALE]
 
 use std::time::Instant;
 

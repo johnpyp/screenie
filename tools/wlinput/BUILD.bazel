@@ -1,0 +1,19 @@
+load("@crates//wlinput:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_binary(
+    name = "wlinput",
+    srcs = glob(["src/**/*.rs"]),
+    visibility = [
+        "//tests/e2e:__pkg__",
+        "//tools/demo:__pkg__",
+    ],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "wlinput_test",
+    size = "small",
+    crate = ":wlinput",
+)

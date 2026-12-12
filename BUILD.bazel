@@ -1,0 +1,31 @@
+load("//bazel:dist.bzl", "release_archive")
+
+exports_files(
+    ["pyproject.toml"],
+    visibility = ["//tests/e2e:__pkg__"],
+)
+
+exports_files(
+    ["README.md"],
+    visibility = ["//crates/screenie-config:__pkg__"],
+)
+
+alias(
+    name = "screenie",
+    actual = "//crates/screenie",
+)
+
+release_archive(
+    name = "dist",
+    arch = select({
+        "@platforms//cpu:aarch64": "aarch64",
+        "@platforms//cpu:x86_64": "x86_64",
+    }),
+    binary = "//crates/screenie",
+    docs = [
+        "LICENSE",
+        "README.md",
+    ],
+    tags = ["manual"],
+    visibility = ["//tools:__pkg__"],
+)

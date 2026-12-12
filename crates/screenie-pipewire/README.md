@@ -22,7 +22,7 @@ also a restricted remote to reach it through, `Remote::Fd`).
   `global_remove` of the node is what ends it.
 
 `examples/first_picture.rs` reads a node's first picture from the session's daemon, as a
-still is read: `cargo run -p screenie-pipewire --example first_picture -- NODE`.
+still is read: `bazel run //crates/screenie-pipewire:first_picture -- NODE`.
 
 The bindings (`pipewire` 0.10) need PipeWire 1.0's headers or newer to build, but the
 binary runs against 0.3.x: the release archives, built on Ubuntu 22.04 (0.3.48), compile

@@ -1,5 +1,5 @@
 //! Capture every output to `<dir>/<output>.png` and print what was found.
-//! Usage: cargo run -p screenie-wayland --example snap -- [dir] [ext|wlr] [--stream N]
+//! Usage: bazel run //crates/screenie-wayland:snap -- [dir] [ext|wlr] [--stream N]
 use screenie_wayland::{Backend, Capturer};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

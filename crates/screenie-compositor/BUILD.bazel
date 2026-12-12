@@ -1,0 +1,24 @@
+load("@crates//screenie-compositor:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "screenie-compositor",
+    srcs = glob(["src/**/*.rs"]),
+    visibility = ["//crates:__subpackages__"],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-compositor_test",
+    size = "small",
+    crate = ":screenie-compositor",
+)
+
+rust_binary(
+    name = "windows",
+    srcs = ["examples/windows.rs"],
+    crate_root = "examples/windows.rs",
+    deps = [":screenie-compositor"],
+)

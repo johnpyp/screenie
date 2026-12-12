@@ -39,6 +39,20 @@ checksum = "sha256:0f8cf866ad7e32421a219fc551a0a0ea5d12ead464de12ebfeafd334a5973
 url = "https://github.com/nektos/act/releases/download/v0.2.89/act_Windows_x86_64.zip"
 url_api = "https://api.github.com/repos/nektos/act/releases/assets/434891261"
 
+[[tools.bazel]]
+version = "9.3.3"
+backend = "aqua:bazelbuild/bazel"
+
+[tools.bazel."platforms.linux-arm64"]
+checksum = "sha256:41349440c343005f0531ad128df3d3da58e39d5b50bda3eb495e186c2e0bd23b"
+url = "https://github.com/bazelbuild/bazel/releases/download/9.3.3/bazel-9.3.3-linux-arm64"
+url_api = "https://api.github.com/repos/bazelbuild/bazel/releases/assets/768715926"
+
+[tools.bazel."platforms.linux-x64"]
+checksum = "sha256:24f30faa845410547a4fdeaa8d083e2eb9e95438b996ca76a0102ff8ef171334"
+url = "https://github.com/bazelbuild/bazel/releases/download/9.3.3/bazel-9.3.3-linux-x86_64"
+url_api = "https://api.github.com/repos/bazelbuild/bazel/releases/assets/768715995"
+
 [[tools.rust]]
 version = "stable"
 backend = "core:rust"

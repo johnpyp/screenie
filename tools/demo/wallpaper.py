@@ -1,12 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["numpy", "pillow"]
-# ///
 """Generate the demo desktop's wallpaper: soft Catppuccin Mocha aurora blobs over the
 dark base, faint contour lines and a little grain. Deterministic (fixed seed).
 
-    tools/demo/wallpaper.py OUT.png [WIDTH HEIGHT]
+    bazel run //tools/demo:wallpaper -- OUT.png [WIDTH HEIGHT]
 """
 
 import sys
@@ -34,9 +29,7 @@ def smooth_noise(rng, h, w, waves=6, scale=1.0):
     return field / waves
 
 
-def main():
-    out = sys.argv[1]
-    width, height = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (3840, 2160)
+def wallpaper(out, width, height):
     rng = np.random.default_rng(7)
     # Fields are smooth, so compute them small and scale up.
     h, w = height // 4, width // 4
@@ -97,4 +90,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    size = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (3840, 2160)
+    wallpaper(sys.argv[1], *size)

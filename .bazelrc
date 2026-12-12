@@ -1,0 +1,21 @@
+# Native Linux builds use the host C toolchain, pkg-config and libclang.
+build --incompatible_strict_action_env
+build --action_env=PKG_CONFIG_PATH
+build --action_env=LIBCLANG_PATH
+build --action_env=BINDGEN_EXTRA_CLANG_ARGS
+build --action_env=SCREENIE_GST_PLUGIN_PATH
+build --workspace_status_command=./bazel/status.sh
+
+# Resolve paths passed to the CLI and examples relative to the caller.
+run --run_in_cwd
+test --test_output=errors
+
+build:fmt --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
+build:fmt --output_groups=rustfmt_checks
+
+build:clippy --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+build:clippy --output_groups=clippy_checks
+build:clippy --@rules_rust//rust/settings:clippy_flag=-Dwarnings
+
+common:ci --lockfile_mode=error
+build:ci --keep_going

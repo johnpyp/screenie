@@ -9,12 +9,13 @@ A bump from a pre-release finishes it where it can: `patch` makes 0.3.0-rc.1 int
 tags and pushes.
 """
 
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("BUILD_WORKSPACE_DIRECTORY", Path(__file__).resolve().parents[1]))
 MANIFEST = ROOT / "Cargo.toml"
 SEMVER = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?")
 # The `version` in `[workspace.package]`, which every crate inherits.

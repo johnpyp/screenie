@@ -21,5 +21,5 @@ again). Its surfaces are kept out of captures taken while it's open
   size pill, loupe, toolbar) and event forwarding.
 
 ```sh
-cargo run -p screenie-selector --example select -- [record] [adjust]
+bazel run //crates/screenie-selector:select -- [record] [adjust]
 ```

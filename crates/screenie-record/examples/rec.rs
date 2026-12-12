@@ -1,6 +1,6 @@
 //! Record an output for a few seconds.
-//! Usage: cargo run -p screenie-record --example rec -- OUTPUT SECONDS FILE [x,y wxh] [audio] [pause]
-//!        cargo run -p screenie-record --example rec -- encoders
+//! Usage: bazel run //crates/screenie-record:rec -- OUTPUT SECONDS FILE [x,y wxh] [audio] [pause]
+//!        bazel run //crates/screenie-record:rec -- encoders
 use std::time::Duration;
 
 use screenie_capture::CaptureContext;

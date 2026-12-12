@@ -5,17 +5,17 @@ dressed up for the camera, a scripted tour of screenie on it, and a renderer tha
 the raw recording into the finished video.
 
 ```sh
-cargo build --release -p screenie -p wlinput
-tools/demo/desktop.sh start        # the desktop (4K at 2x, Catppuccin Mocha, waybar)
-tools/demo/run.py video            # record the tour: .cache/demo/raw.mkv + timeline.json
-tools/demo/render.py               # → .cache/demo/screenie-demo.mp4, and -web.mp4 for GitHub
+tools/demo/desktop.sh start                 # the desktop (4K at 2x)
+bazel run -c opt //tools/demo:run -- video  # record raw.mkv and timeline.json in .cache/demo/
+bazel run //tools/demo:render               # encode the full and web videos
 tools/demo/desktop.sh stop && tools/demo/desktop.sh start
-tools/demo/run.py stills           # the same tour, pausing for screenshots
-tools/demo/stills.py               # → docs/media/*.webp
+bazel run -c opt //tools/demo:run -- stills # pause the tour for screenshots
+bazel run //tools/demo:stills               # write docs/media/*.webp
 ```
 
-Restart the desktop between runs: the tour expects no preview cards on screen. Give it
-~20 s after starting so btop's graph fills.
+The start command builds screenie, wlinput and the demo tools. Restart the desktop
+between runs because the tour expects no preview cards on screen. Give it about
+20 seconds after starting so btop's graph fills.
 
 - **`desktop.sh`**: the session. Runs sway with its own home under `.cache/demo/home`
   (copied from `home/` on every start), so none of your config is read. Downloads the

@@ -31,7 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get("BUILD_WORKSPACE_DIRECTORY", Path(__file__).resolve().parents[1]))
 REFERENCES_DIR = ROOT / "references"
 MANIFEST = REFERENCES_DIR / "manifest.toml"
 LOCAL_MANIFEST = REFERENCES_DIR / "manifest.local.toml"  # optional, gitignored

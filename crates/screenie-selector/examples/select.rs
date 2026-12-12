@@ -1,5 +1,5 @@
 //! Run the selector once over a fresh snapshot and print the choice.
-//! `cargo run -p screenie-selector --example select -- [record] [adjust]`
+//! `bazel run //crates/screenie-selector:select -- [record] [adjust]`
 use std::sync::Arc;
 
 use screenie_capture::{CaptureContext, SnapshotOptions};

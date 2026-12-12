@@ -22,11 +22,12 @@ from pathlib import Path
 from typing import TypeVar
 
 from PIL import Image
+from python.runfiles import Runfiles
 
-ROOT = Path(__file__).resolve().parents[2]
-SCREENIE = ROOT / "target/release/screenie"
-WLINPUT = ROOT / "target/release/wlinput"
-WLLOCK = ROOT / "target/release/wllock"
+RUNFILES = Runfiles.Create()
+SCREENIE = Path(RUNFILES.Rlocation("_main/crates/screenie/screenie"))
+WLINPUT = Path(RUNFILES.Rlocation("_main/tools/wlinput/wlinput"))
+WLLOCK = Path(RUNFILES.Rlocation("_main/tools/wllock/wllock"))
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 T = TypeVar("T")

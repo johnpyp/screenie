@@ -60,6 +60,6 @@ directory sets (Nix).
 fullscreen app stays on direct scanout while it's recorded.
 
 ```sh
-cargo run -p screenie-record --example rec -- encoders
-cargo run -p screenie-record --example rec -- OUTPUT SECONDS FILE [region] [audio] [mic] [pause]
+bazel run //crates/screenie-record:rec -- encoders
+bazel run //crates/screenie-record:rec -- OUTPUT SECONDS FILE [region] [audio] [mic] [pause]
 ```

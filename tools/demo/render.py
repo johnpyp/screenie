@@ -1,23 +1,19 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["numpy", "opencv-python-headless", "pillow"]
-# ///
 """Turn the tour's raw 4K recording into the finished video: captions, key presses, a
 title and an outro over the recording.
 
-    tools/demo/render.py [OUT.mp4]   # default .cache/demo/screenie-demo.mp4
+    bazel run //tools/demo:render -- [OUT.mp4]   # default .cache/demo/screenie-demo.mp4
 
 Also writes .cache/demo/screenie-demo-web.mp4, a smaller encode for the README. GitHub
 only plays a video uploaded to it (drag the file into the README editor), not one in the
 repo.
 
-Reads .cache/demo/raw.mkv and timeline.json from `tools/demo/run.py video`. The
+Reads .cache/demo/raw.mkv and timeline.json from `bazel run -c opt //tools/demo:run -- video`. The
 recording is 3840x2160, the desktop 1920x1080 logical; the video is 1920x1080 at 60 fps.
 Each frame is warped at 4K and box-filtered down, so text stays crisp while zooming.
 """
 
 import json
+import os
 import subprocess
 import sys
 from functools import cache
@@ -27,9 +23,9 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"])
 DEMO = ROOT / ".cache" / "demo"
-FONTS = ROOT / "assets" / "fonts"
+FONTS = Path(__file__).absolute().parents[2] / "assets" / "fonts"
 FPS = 60
 W, H = 1920, 1080  # the video, and the desktop in logical pixels
 SW, SH = 3840, 2160  # the recording

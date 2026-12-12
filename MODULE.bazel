@@ -1,0 +1,106 @@
+module(name = "screenie")
+
+bazel_dep(name = "bazel_lib", version = "3.2.2")
+
+bazel_dep(name = "buildifier_prebuilt", version = "10.3.0.1", dev_dependency = True)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_rs", version = "0.2.6")
+bazel_dep(name = "toml2json", version = "0.0.29")
+
+rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
+use_repo(rules_rust, "rules_rust")
+
+toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
+toolchains.toolchain(
+    edition = "2024",
+    version = "1.98.1",
+)
+use_repo(toolchains, "default_rust_toolchains")
+
+register_toolchains("@default_rust_toolchains//...")
+
+# Keep Cargo's dependency graph, including the local GPUI fixes in [patch.crates-io].
+crate = use_extension("@rules_rs//rs:extensions.bzl", "crate")
+crate.from_cargo(
+    cargo_lock = "//:Cargo.lock",
+    cargo_toml = "//:Cargo.toml",
+    incompatible_no_root_alias_targets = True,
+    incompatible_no_root_crate_data = True,
+    platform_triples = [
+        "aarch64-unknown-linux-gnu",
+        "x86_64-unknown-linux-gnu",
+    ],
+)
+
+# pkg-config reports absolute system paths for desktop and media libraries.
+# In particular, GLib has to match the system GStreamer plugins.
+[
+    crate.annotation(
+        allow_build_script_to_detect_nonhermetic_paths = True,
+        crate = name,
+        gen_build_script = "on",
+    )
+    for name in [
+        "freetype-sys",
+        "gio-sys",
+        "glib-sys",
+        "gobject-sys",
+        "gstreamer-allocators-sys",
+        "gstreamer-app-sys",
+        "gstreamer-base-sys",
+        "gstreamer-sys",
+        "gstreamer-video-sys",
+        "libspa",
+        "pipewire-sys",
+        "yeslogic-fontconfig-sys",
+    ]
+]
+
+# The build script uses env!("CARGO_MANIFEST_DIR") as an include directory.
+# Its runtime working directory is the crate root, in a different sandbox.
+crate.annotation(
+    allow_build_script_to_detect_nonhermetic_paths = True,
+    crate = "libspa-sys",
+    rustc_env = {"CARGO_MANIFEST_DIR": "."},
+)
+crate.annotation(
+    crate = "heapless",
+    gen_build_script = "on",
+    patches = ["@rules_rs//:3rd_party/heapless/env.patch"],
+)
+crate.annotation(
+    crate = "objc-sys",
+    gen_build_script = "on",
+)
+
+# GPUI enables reflection in debug builds, but Bazel always optimizes proc macros.
+crate.annotation(
+    crate = "gpui-pre-macros",
+    crate_features = ["inspector"],
+)
+use_repo(crate, "crates")
+
+workspace_metadata = use_repo_rule("//bazel:metadata.bzl", "workspace_metadata")
+
+workspace_metadata(
+    name = "screenie_metadata",
+    manifest = "//:Cargo.toml",
+)
+
+bazel_dep(name = "rules_python", version = "2.5.2")
+
+rules_python_config = use_extension("@rules_python//python/extensions:config.bzl", "config")
+rules_python_config.explicit_init_py(default = True)
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.defaults(python_version = "3.13")
+python.toolchain(python_version = "3.13")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "screenie_pypi",
+    python_version = "3.13",
+    uv_lock = "//:uv.lock",
+)
+use_repo(pip, "screenie_pypi")

@@ -1,0 +1,18 @@
+[project]
+name = "screenie-tools"
+version = "0"
+description = "Screenie tests, desktop demos and image tools"
+requires-python = ">=3.11"
+dependencies = ["pillow>=10"]
+
+[dependency-groups]
+test = ["pytest>=8", "pytest-timeout>=2"]
+media = ["numpy", "opencv-python-headless"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+# One compositor and one seat: tests share keyboard focus, so they run one at a time.
+timeout = 60
+addopts = "-ra"

@@ -1,0 +1,23 @@
+load("@crates//screenie-desktop:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "screenie-desktop",
+    srcs = glob(["src/**/*.rs"]),
+    # zvariant_derive checks Cargo.toml to find the zbus re-export.
+    compile_data = glob(["extension/*"]) + [
+        "Cargo.toml",
+        "//assets:icons/dev.johnpyp.Screenie.svg",
+    ],
+    visibility = ["//crates:__subpackages__"],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-desktop_test",
+    size = "small",
+    crate = ":screenie-desktop",
+    data = glob(["extension/*"]),
+    rustc_env = {"CARGO_MANIFEST_DIR": package_name()},
+)

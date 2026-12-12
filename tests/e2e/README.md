@@ -11,8 +11,17 @@ mise run test:e2e -- -k keyboard -x     # anything after -- goes to pytest
 SCREENIE_E2E_KEEP_SESSION=1 mise run test:e2e   # leave a session it started running
 ```
 
-Needs sway, grim, wev, foot, ffmpeg, wl-clipboard, dbus-daemon and gsettings; uv
-installs the Python side.
+The Bazel target is `bazel test -c opt //tests/e2e`. It is local, uncached and
+excluded from `//...`. For pytest arguments use `bazel run -c opt //tests/e2e -- -k keyboard`.
+Bazel supplies the binaries and Python dependencies from the root `uv.lock`.
+
+The suite starts Sway with Pixman by default so pixel checks don't depend on the
+host GPU's DMA-BUF imports. Use `WLR_RENDERER=gles2 mise run test:e2e` to exercise
+the GPU path. An existing session keeps the renderer it started with.
+
+Needs sway, grim, wev, foot, ffmpeg, wl-clipboard, dbus-daemon and gsettings, plus
+a working systemd user session. Use a dedicated session, as the harness starts
+desktop services and points the user portal at the headless compositor.
 
 ## Writing tests
 
@@ -41,6 +50,6 @@ changed on a private D-Bus (`private_bus` in `test_ui_scale.py`) with dconf writ
 into the test's directory, never on your real session bus.
 
 A failed test leaves `screen.png`, `daemon.log`, `wev.log` and `game.log` in
-`.cache/e2e/<test id>/`.
+`bazel-testlogs/tests/e2e/e2e/test.outputs/`.
 
 Tests run one at a time: they share one compositor and one seat.

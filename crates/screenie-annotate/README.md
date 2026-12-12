@@ -34,7 +34,6 @@ let png_ready: Image = doc.export(); // shapes drawn, crop applied
   Inter Bold with system-font fallback. Call `text::warm_up()` early; loading system
   fonts takes a moment.
 
-`cargo run -p screenie-annotate --example sample` renders every shape kind to
-`.cache/annotate-sample.png`, for eyeballing changes. `cargo run --release -p
-screenie-annotate --example bench` times what the editor does per pointer move on a 4K
+`bazel run //crates/screenie-annotate:sample` renders every shape kind to
+`.cache/annotate-sample.png`, for eyeballing changes. `bazel run -c opt //crates/screenie-annotate:bench` times what the editor does per pointer move on a 4K
 capture.

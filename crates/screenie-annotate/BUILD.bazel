@@ -1,0 +1,40 @@
+load("@crates//screenie-annotate:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "screenie-annotate",
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = ["//assets:fonts/Inter-Bold.otf"],
+    visibility = ["//crates:__subpackages__"],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-annotate_test",
+    size = "small",
+    crate = ":screenie-annotate",
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_binary(
+    name = "bench",
+    srcs = ["examples/bench.rs"],
+    crate_root = "examples/bench.rs",
+    deps = [
+        ":screenie-annotate",
+        "//crates/screenie-core",
+        "@crates//rayon",
+    ],
+)
+
+rust_binary(
+    name = "sample",
+    srcs = ["examples/sample.rs"],
+    crate_root = "examples/sample.rs",
+    deps = [
+        ":screenie-annotate",
+        "//crates/screenie-core",
+    ],
+)

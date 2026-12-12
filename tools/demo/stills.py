@@ -1,24 +1,20 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["pillow"]
-# ///
-"""Turn the tour's 4K stills (`tools/demo/run.py stills`) into the README's images:
+"""Turn the tour's 4K stills (`bazel run -c opt //tools/demo:run -- stills`) into the README's images:
 the hero (the whole desktop over three close-ups, on the demo wallpaper) and close-ups
 for the highlights under it. Writes docs/media/*.webp.
 
-    tools/demo/stills.py
+    bazel run //tools/demo:stills
 """
 
-import subprocess
+import os
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from wallpaper import wallpaper
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"])
 STILLS = ROOT / ".cache" / "demo" / "stills"
 ASSETS = ROOT / ".cache" / "demo" / "assets"
-FONTS = ROOT / "assets" / "fonts"
+FONTS = Path(__file__).absolute().parents[2] / "assets" / "fonts"
 OUT = ROOT / "docs" / "media"
 
 # name: (still, logical crop (x0, y0, x1, y1) or None for all of it, output width)
@@ -115,11 +111,7 @@ def backdrop(width, height):
     blurred: the desktop the screenshots come from, out of focus."""
     path = ASSETS / f"backdrop-{width}x{height}.png"
     if not path.exists():
-        script = ROOT / "tools/demo/wallpaper.py"
-        subprocess.run(
-            ["uv", "run", "-q", "--script", str(script), str(path), str(width), str(height)],
-            check=True,
-        )
+        wallpaper(path, width, height)
     return Image.open(path).convert("RGB").filter(ImageFilter.GaussianBlur(28))
 
 

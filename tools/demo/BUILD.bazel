@@ -1,0 +1,53 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+
+py_binary(
+    name = "run",
+    srcs = [
+        "demo.py",
+        "run.py",
+    ],
+    data = [
+        "load.py",
+        "//tools/wlinput",
+    ],
+    imports = ["."],
+    deps = ["@rules_python//python/runfiles"],
+)
+
+py_library(
+    name = "wallpaper_lib",
+    srcs = ["wallpaper.py"],
+    imports = ["."],
+    deps = [
+        "@screenie_pypi//numpy",
+        "@screenie_pypi//pillow",
+    ],
+)
+
+py_binary(
+    name = "wallpaper",
+    main_module = "wallpaper",
+    deps = [":wallpaper_lib"],
+)
+
+py_binary(
+    name = "stills",
+    srcs = ["stills.py"],
+    data = ["//assets:fonts"],
+    deps = [
+        ":wallpaper_lib",
+        "@screenie_pypi//pillow",
+    ],
+)
+
+py_binary(
+    name = "render",
+    srcs = ["render.py"],
+    data = ["//assets:fonts"],
+    deps = [
+        "@screenie_pypi//numpy",
+        "@screenie_pypi//opencv_python_headless",
+        "@screenie_pypi//pillow",
+    ],
+)

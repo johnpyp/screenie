@@ -1,6 +1,6 @@
 //! Render a sample document with every kind of shape, for eyeballing the renderer.
 //!
-//! cargo run -p screenie-annotate --example sample -- [BACKGROUND.png] [OUT.png] [SCALE]
+//! bazel run //crates/screenie-annotate:sample -- [BACKGROUND.png] [OUT.png] [SCALE]
 
 use screenie_annotate::{Color, Document, Kind, Redaction, Style};
 use screenie_core::{Image, PixelFormat, Point, Rect};

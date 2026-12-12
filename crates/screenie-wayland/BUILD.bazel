@@ -1,0 +1,42 @@
+load("@crates//screenie-wayland:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "screenie-wayland",
+    srcs = glob(["src/**/*.rs"]),
+    visibility = [
+        "//crates:__subpackages__",
+        "//tools/wlinput:__pkg__",
+    ],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-wayland_test",
+    size = "small",
+    crate = ":screenie-wayland",
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_binary(
+    name = "snap",
+    srcs = ["examples/snap.rs"],
+    crate_root = "examples/snap.rs",
+    deps = [
+        ":screenie-wayland",
+        "//crates/screenie-core",
+    ],
+)
+
+rust_binary(
+    name = "stream",
+    srcs = ["examples/stream.rs"],
+    crate_root = "examples/stream.rs",
+    deps = [
+        ":screenie-wayland",
+        "//crates/screenie-core",
+        "@crates//tracing-subscriber",
+    ],
+)

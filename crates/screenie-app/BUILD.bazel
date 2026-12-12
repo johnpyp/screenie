@@ -1,0 +1,19 @@
+load("@crates//screenie-app:data.bzl", "all_crate_deps")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("@screenie_metadata//:defs.bzl", "VERSION")
+
+rust_library(
+    name = "screenie-app",
+    srcs = glob(["src/**/*.rs"]),
+    version = VERSION,
+    visibility = ["//crates:__subpackages__"],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-app_test",
+    size = "small",
+    crate = ":screenie-app",
+    version = VERSION,
+)

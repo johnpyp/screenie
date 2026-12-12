@@ -1,10 +1,4 @@
-#!/usr/bin/env python3
-"""Build and package screenie for release, as the Package workflow does.
-
-Builds the `dist` profile for this machine and writes, in .cache/dist/:
-
-    screenie-<version>-<target>.tar.gz          the archive
-    screenie-<version>-<target>.tar.gz.sha256   its checksum, as sha256sum prints it
+"""Package the native binary and generate release resources for `bazel build //:dist`.
 
 The archive holds one directory with bin/screenie, the man pages in share/man (from
 `screenie man`), bash's, zsh's and fish's completions where each looks in share/ (from
@@ -12,13 +6,10 @@ The archive holds one directory with bin/screenie, the man pages in share/man (f
 directory and puts bin/ on PATH, and man finds share/man beside it; its packslip backend
 reads what's where from the release's packslip (tools/packslip.py). The archive is
 reproducible: entries are sorted, owned by root and dated to the commit.
-
-    tools/dist.py
 """
 
 import gzip
 import hashlib
-import json
 import os
 import shutil
 import subprocess
@@ -27,8 +18,6 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / ".cache/dist"
 # Where each shell looks for a package's completions, under share/.
 COMPLETIONS = {
     "bash": "bash-completion/completions/screenie",
@@ -37,23 +26,10 @@ COMPLETIONS = {
 }
 
 
-def run(*args: str) -> str:
-    return subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True).stdout
-
-
-def main() -> None:
-    subprocess.run(
-        ["cargo", "build", "--profile", "dist", "--locked", "-p", "screenie"], cwd=ROOT, check=True
-    )
-
-    metadata = json.loads(run("cargo", "metadata", "--no-deps", "--format-version", "1"))
-    version = next(p["version"] for p in metadata["packages"] if p["name"] == "screenie")
-    target = next(
-        line.split()[1] for line in run("rustc", "-vV").splitlines() if line.startswith("host:")
-    )
-    binary = Path(metadata["target_directory"]) / "dist/screenie"
-    name = f"screenie-{version}-{target}"
-    mtime = int(run("git", "log", "-1", "--format=%ct"))
+def main(binary: Path, status: Path, archive: Path, *docs: Path) -> None:
+    name = archive.name.removesuffix(".tar.gz")
+    metadata = dict(line.split(" ", 1) for line in status.read_text().splitlines())
+    mtime = int(metadata["STABLE_SCREENIE_EPOCH"])
 
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / name
@@ -65,11 +41,9 @@ def main() -> None:
             script.parent.mkdir(parents=True)
             with script.open("wb") as out:
                 subprocess.run([str(binary), "completions", shell], stdout=out, check=True)
-        for doc in ("README.md", "LICENSE"):
-            shutil.copy2(ROOT / doc, stage / doc)
+        for doc in docs:
+            shutil.copy2(doc, stage / doc.name)
 
-        OUT.mkdir(parents=True, exist_ok=True)
-        archive = OUT / f"{name}.tar.gz"
         with (
             archive.open("wb") as file,
             gzip.GzipFile(filename="", fileobj=file, mode="wb", mtime=mtime) as gz,
@@ -80,7 +54,6 @@ def main() -> None:
 
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n")
-    print(archive.relative_to(ROOT))
 
 
 def add(tar: tarfile.TarFile, path: Path, name: Path, mtime: int) -> None:
@@ -98,6 +71,6 @@ def add(tar: tarfile.TarFile, path: Path, name: Path, mtime: int) -> None:
 
 if __name__ == "__main__":
     try:
-        main()
+        main(*map(Path, sys.argv[1:]))
     except subprocess.CalledProcessError as e:
         sys.exit(e.returncode)

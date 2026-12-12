@@ -1,7 +1,7 @@
 //! Stream an output for a while and report the frame rate and time per frame, to measure
 //! capture alone (no encoding). `gpu` takes frames in GPU buffers (linear XRGB8888, as
 //! VA-API imports them) instead of shared memory; `offer` lists what the compositor offers.
-//! Usage: cargo run --release -p screenie-wayland --example stream -- OUTPUT [SECONDS] [ext|wlr] [gpu|offer] [FPS]
+//! Usage: bazel run -c opt //crates/screenie-wayland:stream -- OUTPUT [SECONDS] [ext|wlr] [gpu|offer] [FPS]
 use std::time::{Duration, Instant};
 
 use screenie_core::gpu::{MODIFIER_LINEAR, fourcc, fourcc_name};

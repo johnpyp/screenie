@@ -1,24 +1,26 @@
 [tools]
 act = "latest"
+bazel = "9.3.3"
 rust = { version = "stable", mr_boxington = true }
 uv = "latest"
 
 [tasks.refs]
 description = "Clone/update reference repos from references/manifest.toml and manifest.local.toml"
-run = "uv run --script tools/fetch_references.py"
+run = "bazel run //tools:fetch_references --"
 
 [tasks."test:e2e"]
 description = "End-to-end tests in the headless sway session (args go to pytest)"
-run = "uv run --project tests/e2e pytest tests/e2e"
+run = "bazel run -c opt //tests/e2e --"
 
 [tasks.ci]
 description = "Run CI's jobs (ci.yml) locally with act, in podman (args go to act, e.g. -j lint)"
 run = 'DOCKER_HOST="${DOCKER_HOST:-unix://$XDG_RUNTIME_DIR/podman/podman.sock}" act push -W .github/workflows/ci.yml'
 
 [tasks."ci:package"]
-description = "Build the release archives as package.yml does, with act in podman (args go to act)"
-run = 'DOCKER_HOST="${DOCKER_HOST:-unix://$XDG_RUNTIME_DIR/podman/podman.sock}" act workflow_dispatch -W .github/workflows/package.yml'
+description = "Build the x86_64 release archive as package.yml does, with act in podman"
+# act can lose the runner image when it tries to schedule the unsupported ARM job.
+run = 'DOCKER_HOST="${DOCKER_HOST:-unix://$XDG_RUNTIME_DIR/podman/podman.sock}" act workflow_dispatch -W .github/workflows/package.yml --matrix target:x86_64-unknown-linux-gnu'
 
 [tasks.fmt]
-description = "Format and lint everything: Rust with rustfmt, Python with ruff"
-run = ["cargo fmt --all", "uvx ruff format", "uvx ruff check --fix"]
+description = "Format and lint everything: Bazel with Buildifier, Rust with rustfmt, Python with ruff"
+run = ["bazel run //bazel:buildifier", "bazel run @rules_rust//:rustfmt", "uvx ruff format", "uvx ruff check --fix"]

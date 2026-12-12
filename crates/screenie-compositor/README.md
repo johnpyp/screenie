@@ -21,7 +21,7 @@ where a window capture ignores `paint_cursors` (sway), so a window recording dra
 pointer itself, placed through `windows()`.
 
 ```sh
-cargo run -p screenie-compositor --example windows
+bazel run //crates/screenie-compositor:windows
 ```
 
 ## Compositor support

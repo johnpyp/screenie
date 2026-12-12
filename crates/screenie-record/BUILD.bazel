@@ -1,0 +1,35 @@
+load("@crates//screenie-record:data.bzl", "aliases", "all_crate_deps")
+load("@rules_rs//rs:rust_binary.bzl", "rust_binary")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+
+rust_library(
+    name = "screenie-record",
+    srcs = glob(["src/**/*.rs"]),
+    # Local paths already use their crate names. Including them as alias keys
+    # would pull the example's screenie-capture dependency into the library.
+    aliases = {dep: alias for dep, alias in aliases().items() if dep.startswith("@")},
+    visibility = ["//crates:__subpackages__"],
+    deps = all_crate_deps(),
+)
+
+rust_test(
+    name = "screenie-record_test",
+    size = "small",
+    crate = ":screenie-record",
+    deps = all_crate_deps(normal_dev = True),
+)
+
+rust_binary(
+    name = "rec",
+    srcs = ["examples/rec.rs"],
+    aliases = {"@crates//gstreamer": "gst"},
+    crate_root = "examples/rec.rs",
+    deps = [
+        ":screenie-record",
+        "//crates/screenie-capture",
+        "//crates/screenie-config",
+        "@crates//gstreamer",
+        "@crates//tracing-subscriber",
+    ],
+)

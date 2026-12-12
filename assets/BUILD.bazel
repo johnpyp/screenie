@@ -1,0 +1,18 @@
+filegroup(
+    name = "fonts",
+    srcs = glob(["fonts/*.otf"]),
+    visibility = [
+        "//crates/screenie-ui-kit:__pkg__",
+        "//tools/demo:__pkg__",
+    ],
+)
+
+exports_files(
+    ["fonts/Inter-Bold.otf"],
+    visibility = ["//crates/screenie-annotate:__pkg__"],
+)
+
+exports_files(
+    ["icons/dev.johnpyp.Screenie.svg"],
+    visibility = ["//crates/screenie-desktop:__pkg__"],
+)

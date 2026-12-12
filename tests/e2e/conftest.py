@@ -1,6 +1,6 @@
 """Fixtures: the session (built binaries, a running headless compositor), and per test a
 daemon with its own config and state, a persistent input connection, and optionally a
-key logger. A failed test leaves a screenshot and the daemon log in .cache/e2e/."""
+key logger. Failures save the screenshot and logs as Bazel test outputs."""
 
 from __future__ import annotations
 
@@ -12,19 +12,22 @@ from pathlib import Path
 
 import pytest
 
-from harness import ROOT, SCREENIE, Daemon, Game, Input, KeyLog, Session
+from harness import RUNFILES, SCREENIE, Daemon, Game, Input, KeyLog, Session
 
-ARTIFACTS = ROOT / ".cache/e2e"
+SESSION = RUNFILES.Rlocation("_main/tools/session.sh")
+ARTIFACTS = Path(os.environ["TEST_UNDECLARED_OUTPUTS_DIR"])
 
 
 @pytest.fixture(scope="session")
 def session() -> Session:
-    subprocess.run(["cargo", "build", "--release", "-q", "-p", "screenie"], cwd=ROOT, check=True)
-    subprocess.run(
-        ["cargo", "build", "--release", "-q", "-p", "wlinput", "-p", "wllock"], cwd=ROOT, check=True
-    )
+    # Use shared-memory captures even on hosts with DMA-BUF support. Developers
+    # can opt into the GPU path by setting WLR_RENDERER=gles2.
     started = subprocess.run(
-        [str(ROOT / "tools/session.sh"), "start"], capture_output=True, text=True, check=True
+        [SESSION, "start"],
+        env={"WLR_RENDERER": "pixman", **os.environ},
+        capture_output=True,
+        text=True,
+        check=True,
     )
     session = Session.load()
     # A daemon left over from development would own the socket.
@@ -33,7 +36,7 @@ def session() -> Session:
     )
     yield session
     if "already running" not in started.stdout and not os.environ.get("SCREENIE_E2E_KEEP_SESSION"):
-        subprocess.run([str(ROOT / "tools/session.sh"), "stop"], capture_output=True, check=False)
+        subprocess.run([SESSION, "stop"], capture_output=True, check=False)
 
 
 @pytest.fixture(autouse=True)

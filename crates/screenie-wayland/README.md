@@ -50,6 +50,6 @@ to grim.
   pixel-identical to grim.
 
 ```sh
-cargo run -p screenie-wayland --example snap -- [dir] [ext|wlr] [--stream N]
-RUST_LOG=debug cargo run --release -p screenie-wayland --example stream -- OUTPUT [SECONDS] [ext|wlr] [shm|gpu|offer] [FPS]  # capture rate alone
+bazel run //crates/screenie-wayland:snap -- [dir] [ext|wlr] [--stream N]
+RUST_LOG=debug bazel run -c opt //crates/screenie-wayland:stream -- OUTPUT [SECONDS] [ext|wlr] [shm|gpu|offer] [FPS]  # capture rate alone
 ```

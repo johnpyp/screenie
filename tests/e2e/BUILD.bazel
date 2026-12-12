@@ -1,0 +1,54 @@
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+py_library(
+    name = "harness",
+    srcs = ["harness.py"],
+    data = [
+        "//crates/screenie",
+        "//tools/wlinput",
+        "//tools/wllock",
+    ],
+    imports = ["."],
+    visibility = ["//tools:__pkg__"],
+    deps = [
+        "@rules_python//python/runfiles",
+        "@screenie_pypi//pillow",
+    ],
+)
+
+# One local compositor and one input seat for the whole pytest session.
+py_test(
+    name = "e2e",
+    size = "medium",
+    srcs = glob(["test_*.py"]) + ["conftest.py"],
+    args = [
+        "tests/e2e",
+        "-p",
+        "no:cacheprovider",
+    ],
+    data = [
+        "//:pyproject.toml",
+        "//tools:session.sh",
+    ],
+    env_inherit = [
+        "DBUS_SESSION_BUS_ADDRESS",
+        "SCREENIE_E2E_KEEP_SESSION",
+        "SWAY",
+        "WLR_RENDERER",
+        "XDG_RUNTIME_DIR",
+    ],
+    main_module = "pytest",
+    tags = [
+        "exclusive",
+        "external",
+        "local",
+        "manual",
+    ],
+    deps = [
+        ":harness",
+        "@screenie_pypi//pillow",
+        "@screenie_pypi//pytest",
+        "@screenie_pypi//pytest_timeout",
+    ],
+)

@@ -51,12 +51,19 @@ def solid(session, home):
         place = f"[app_id={app_id}] floating enable, resize set {width} {height}, move position 300 200, focus"
 
         def placed():
-            # A resize right after mapping can lose to the window's first configure.
+            # Sway briefly reports the requested size before foot has applied
+            # its first (tiled) configure. Check on the next poll so we catch
+            # that configure undoing the resize before aiming the pointer.
+            window = session.window(app_id)
+            rect = window["rect"]
+            if window["type"] == "floating_con" and about(
+                (rect["width"], rect["height"]), (width, height)
+            ):
+                return content(window)
             session.swaymsg(place)
-            return abs(session.window(app_id)["rect"]["width"] - width) < 20
+            return None
 
-        wait_for(placed, f"{app_id} to settle", interval=0.2)
-        return content(session.window(app_id))
+        return wait_for(placed, f"{app_id} to settle", interval=0.2)
 
     yield open_window
     for p in opened:
