@@ -23,6 +23,7 @@ mod kwin;
 mod mutter;
 mod portal;
 
+pub use kwin::wait_for_kwin_entry;
 pub use portal::RestoreTokens;
 
 #[derive(Debug, thiserror::Error)]

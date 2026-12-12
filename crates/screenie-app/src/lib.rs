@@ -98,6 +98,9 @@ fn install_desktop_entry(state: &StateFile) -> bool {
         Some(keys) => entry::ensure(&shortcuts::entry_actions(Desktop::Kde), Some(&keys.command)),
         None => entry::ensure(&entry::default_actions(), None),
     };
+    if matches!(result, Ok(entry::Outcome::Written)) && Desktop::current() == Desktop::Kde {
+        screenie_capture::wait_for_kwin_entry();
+    }
     result
         .inspect_err(|e| tracing::warn!("installing the desktop entry: {e}"))
         .is_ok()

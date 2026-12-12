@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::io::Read;
 use std::os::fd::OwnedFd;
+use std::time::{Duration, Instant};
 
 use screenie_core::{Image, OutputCapture, OutputInfo, PixelFormat};
 use zbus::Connection;
@@ -32,6 +33,24 @@ trait ScreenShot2 {
         options: HashMap<&str, Value<'_>>,
         pipe: Fd<'_>,
     ) -> zbus::Result<HashMap<String, OwnedValue>>;
+}
+
+/// After installing or updating the desktop entry, give KWin time to notice
+/// KDE's rebuilt application database before we probe capture support once
+/// for the life of the daemon. KWin advertises screen casts to new connections
+/// once it recognizes the binary. Leave portal fallback available on timeout.
+pub fn wait_for_kwin_entry() {
+    if !available() {
+        return;
+    }
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !screenie_wayland::kde_screencast_available() {
+        let Some(left) = deadline.checked_duration_since(Instant::now()) else {
+            tracing::debug!("KWin still doesn't offer screen casts after the desktop entry update");
+            break;
+        };
+        std::thread::sleep(left.min(Duration::from_millis(50)));
+    }
 }
 
 /// Whether KWin's screenshots are there (they may still refuse screenie, see above).

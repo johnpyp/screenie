@@ -26,7 +26,8 @@ worked last:
 | GNOME | `mutter` (with the extension), portal, `mutter` | `mutter`, portal |
 
 - **`kwin`**: KWin's own screenshots and screen casts, silent and per output. KWin grants
-  them only to the binary a desktop entry runs, which `screenie-desktop` keeps in place.
+  them to the binary named by the desktop entry. When that entry changes, the daemon
+  waits up to two seconds for KWin to recognize it before probing capture support.
 - **`mutter`**: Mutter's screen casts (`org.gnome.Mutter.ScreenCast`), which need no
   permission. A cast shows in GNOME's top bar, and so in a still, unless screenie's
   GNOME Shell extension keeps it out (asked before each still): then stills are casts,
