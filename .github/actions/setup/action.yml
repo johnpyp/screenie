@@ -12,7 +12,7 @@ runs:
         bazelisk-version: 1.31.0
         cache-version: "2"
         bazelisk-cache: ${{ !env.ACT }}
-        repository-cache: ${{ env.ACT && 'false' || '[.bazelversion, MODULE.bazel, MODULE.bazel.lock, Cargo.lock, uv.lock]' }}
+        repository-cache: ${{ env.ACT && 'false' || '[.bazelversion, .bazelrc, MODULE.bazel, MODULE.bazel.lock, Cargo.lock, uv.lock]' }}
         disk-cache: ${{ env.ACT && 'false' || github.job }}
         cache-save: ${{ !env.ACT && github.ref == 'refs/heads/main' }}
 

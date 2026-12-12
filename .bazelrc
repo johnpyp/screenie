@@ -10,15 +10,16 @@ build --workspace_status_command=./bazel/status.sh
 run --run_in_cwd
 test --test_output=errors
 
-build:fmt --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
-build:fmt --output_groups=rustfmt_checks
+build:rustfmt_aspect --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
+build:clippy_aspect --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+build:clippy_aspect --@rules_rust//rust/settings:clippy_flag=-Dwarnings
 
-build:clippy --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
-build:clippy --output_groups=clippy_checks
-build:clippy --@rules_rust//rust/settings:clippy_flag=-Dwarnings
-
-# Keep the regular build and test outputs alongside both lint aspects.
-build:check --config=fmt --config=clippy --output_groups=default
+# Standalone lints need only their own outputs. The combined check also
+# needs Bazel's full default set, including runfiles for executable tools.
+build:fmt --config=rustfmt_aspect --output_groups=rustfmt_checks
+build:clippy --config=clippy_aspect --output_groups=clippy_checks
+build:check --config=rustfmt_aspect --config=clippy_aspect
+build:check --output_groups=+rustfmt_checks,+clippy_checks
 
 common:ci --lockfile_mode=error
 # GitHub restores the downloaded archives. Omit extracted copies from the
