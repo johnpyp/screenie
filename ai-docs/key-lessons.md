@@ -98,9 +98,11 @@ real digging.
   process's entry (whose `Exec` binary is `/proc/PID/exe`, canonically) among the apps a
   menu would list, so a hidden entry grants nothing: ScreenShot2 answers `NoAuthorized`
   and the restricted Wayland globals aren't advertised. Run `kbuildsycoca6` after
-  writing it.
+  writing it. Plasma 6.7 can take another half second to notice the change. Check for
+  screen casts on a fresh connection before caching the daemon's capture options.
 - **KWin screenshots need OpenGL.** On a software (QPainter) session ScreenShot2 answers
-  `Cancelled`. The test containers get the host's `/dev/dri`.
+  `Cancelled`. In rootless Podman, passing `/dev/dri` alone can leave the render node
+  unreadable. With crun, `--group-add keep-groups` preserves access via the render group.
 - **KWin can hand a screen back with alpha**, zero where nothing's drawn. Screens are
   opaque: read the alpha formats as their `x` twins.
 - **GNOME lets an app with an id raise an access dialog only while it's the focused
