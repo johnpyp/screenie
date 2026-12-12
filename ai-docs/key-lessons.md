@@ -81,6 +81,14 @@ real digging.
   do, so the overlay meta was silently ignored. Turn passthrough off on each CAPS event.
   Asking for the meta's caps feature instead fails: `glupload` and `glcolorconvert`
   reject it.
+- **Check the first frame and the frames without a pointer.** On AMD, exporting the
+  overlay's RGBA texture directly to VA-API produced black frames or failed when the
+  pointer left the window. Converting to BGRA first gives `gldownload` a fresh texture
+  on every frame. Test with `WLR_RENDERER=gles2 mise run test:e2e -- -k recording`
+  and check the daemon log for `gpu_frames=true`.
+- **A still window can stall a second wlroots capture.** Let the encoder pick the
+  buffer type before asking for another frame, drop the cached frame on a switch,
+  and suspend the window stream while grabbing a thumbnail.
 - **A cursor session only reports a pointer the seat has.** In the headless session the
   seat's pointer is wlinput's virtual one, so it exists only while wlinput runs.
 
