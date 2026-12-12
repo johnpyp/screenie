@@ -1,17 +1,29 @@
 name: Set up
 description: The system libraries screenie builds against (and libclang and new enough headers, for PipeWire's bindings), and Bazel.
 
-inputs:
-  cache:
-    description: Cache Bazel outputs for CI on this runner.
-    default: "false"
-
 runs:
   using: composite
   steps:
-    - name: Install system libraries
+    # setup-bazel includes OS and architecture in every key. Share downloads,
+    # separate compiled outputs by job (Ubuntu 24.04 checks vs 22.04 packages).
+    # Only trusted main builds seed caches for pull requests and release tags.
+    - uses: bazel-contrib/setup-bazel@e1614ab8b64f375e8e1d6885bc7d47f72e8bd0b1 # 0.19.2
+      with:
+        bazelisk-version: 1.31.0
+        cache-version: "2"
+        bazelisk-cache: ${{ !env.ACT }}
+        repository-cache: ${{ env.ACT && 'false' || '[.bazelversion, MODULE.bazel, MODULE.bazel.lock, Cargo.lock, uv.lock]' }}
+        disk-cache: ${{ env.ACT && 'false' || github.job }}
+        cache-save: ${{ !env.ACT && github.ref == 'refs/heads/main' }}
+
+    - name: Install system libraries and fetch Rust dependencies
       shell: bash
       run: |
+        # Start Bazel and resolve the crate graph while apt runs. These repos
+        # need no native headers. Wait for both before building any targets.
+        bazel fetch --config=ci --repo=@crates --repo=@default_rust_toolchains &
+        fetch=$!
+
         # Skip rebuilding the man page index after installing, which takes longer than the install.
         sudo rm -f /var/lib/man-db/auto-update
         # The 22.04 images' LLVM brings libunwind-14-dev, which conflicts with the
@@ -24,17 +36,10 @@ runs:
         sudo apt-get install -y -q --no-install-recommends build-essential pkg-config clang lld \
           libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev \
           libxkbcommon-dev libxkbcommon-x11-dev libgbm-dev libfontconfig-dev libclang-dev
+        wait "$fetch"
 
     # 22.04's PipeWire (0.3.48) is too old for the Rust bindings' headers; see the script.
     - name: Newer PipeWire headers, on 22.04
       shell: bash
       run: |
         "$GITHUB_ACTION_PATH/pipewire-headers.sh" "$RUNNER_TEMP/pipewire-headers"
-
-    - uses: bazel-contrib/setup-bazel@e1614ab8b64f375e8e1d6885bc7d47f72e8bd0b1 # 0.19.2
-      with:
-        bazelisk-version: 1.31.0
-        bazelisk-cache: ${{ inputs.cache == 'true' && !env.ACT }}
-        repository-cache: ${{ inputs.cache == 'true' && !env.ACT }}
-        disk-cache: ${{ inputs.cache == 'true' && !env.ACT && github.job || 'false' }}
-        cache-save: ${{ github.ref == 'refs/heads/main' }}

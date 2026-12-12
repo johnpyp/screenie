@@ -17,5 +17,11 @@ build:clippy --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
 build:clippy --output_groups=clippy_checks
 build:clippy --@rules_rust//rust/settings:clippy_flag=-Dwarnings
 
+# Keep the regular build and test outputs alongside both lint aspects.
+build:check --config=fmt --config=clippy --output_groups=default
+
 common:ci --lockfile_mode=error
+# GitHub restores the downloaded archives. Omit extracted copies from the
+# transfer to disposable runners.
+common:ci --repo_contents_cache=
 build:ci --keep_going

@@ -42,34 +42,21 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          cache: "true"
-      - run: bazel run --config=ci //bazel:buildifier_check
-      - run: bazel build --config=ci --config=fmt //...
-      # The GNOME Shell extension only runs in GNOME Shell, at login: at least it parses.
-      - name: Check the GNOME Shell extension parses
-        run: |
-          for f in crates/screenie-desktop/extension/*.js; do
-            node --input-type=module --check < "$f" || { echo "::error file=$f::Doesn't parse"; exit 1; }
-          done
-      - run: bazel build --config=ci --config=clippy //...
-
-  test:
+  check:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # The GNOME Shell extension only runs in GNOME Shell, at login: at least it parses.
+      - name: Check the GNOME Shell extension parses
+        run: |
+          for f in crates/screenie-desktop/extension/*.js; do
+            node --input-type=module --check < "$f" || { echo "::error file=$f::Doesn't parse"; exit 1; }
+          done
       - uses: ./.github/actions/setup
-        with:
-          cache: "true"
-      - run: bazel test --config=ci //...
+      - run: bazel run --config=ci --config=check //bazel:buildifier_check
+      # One analysis and compilation of the Rust dependencies for all checks.
+      - name: Check Rust formatting, run Clippy and test
+        run: bazel test --config=ci --config=check //...

@@ -4,9 +4,20 @@ name: Package
 # for a release; run this by hand to build them from any branch, and download them from
 # the run.
 #
-# Built from scratch: a tag can't use another tag's cache, and caching them from main
-# would mean building them on every push.
+# Seed each architecture's optimized cache when dependencies or the build
+# change. Tags can restore main's cache, but cannot use another tag's cache.
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".bazelversion"
+      - ".bazelrc"
+      - "MODULE.bazel"
+      - "MODULE.bazel.lock"
+      - "Cargo.lock"
+      - "bazel/dist.bzl"
+      - ".github/actions/setup/**"
+      - ".github/workflows/package.yml"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -14,6 +25,10 @@ on:
         description: Attest that the archives were built here, as a release does
         type: boolean
         default: false
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -39,7 +54,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: bazel test --config=ci //tools:dist_test
+      # Always exercise the archive on the target architecture.
+      - run: bazel test --config=ci --nocache_test_results //tools:dist_test
       - name: Verify the archive
         working-directory: bazel-bin/dist
         run: sha256sum --check screenie-*-${{ matrix.target }}.tar.gz.sha256

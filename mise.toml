@@ -13,7 +13,7 @@ description = "End-to-end tests in the headless sway session (args go to pytest)
 run = "bazel run -c opt //tests/e2e --"
 
 [tasks.ci]
-description = "Run CI's jobs (ci.yml) locally with act, in podman (args go to act, e.g. -j lint)"
+description = "Run CI (ci.yml) locally with act in podman (args go to act)"
 run = 'DOCKER_HOST="${DOCKER_HOST:-unix://$XDG_RUNTIME_DIR/podman/podman.sock}" act push -W .github/workflows/ci.yml'
 
 [tasks."ci:package"]

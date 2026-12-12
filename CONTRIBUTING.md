@@ -41,6 +41,7 @@ bazel build //:screenie                     # the CLI and daemon
 bazel run -c opt //:screenie -- --version   # optimized for daily use
 bazel build //...                           # include examples and developer tools
 bazel test //...                            # display-free tests
+bazel test --config=check //...             # also run rustfmt and Clippy in the same build
 bazel test //crates/screenie-config/...     # just one crate
 bazel build --config=clippy //...
 bazel build --config=fmt //...              # check Rust formatting
@@ -48,6 +49,12 @@ bazel run //bazel:buildifier_check          # check Bazel files
 mise run fmt                                # format Bazel, Rust and Python
 mise run test:e2e                           # run the headless Sway suite
 ```
+
+GitHub Actions runs the Rust checks in one Bazel invocation so they share
+compiled dependencies. Only `main` writes the caches. Changes to dependencies
+or packaging also build both Linux archives on `main`, letting release tags
+reuse optimized builds. Run Package manually on `main` to refresh those caches
+or download both archives. Each package run tests the archive on its target CPU.
 
 Without mise, install [Bazelisk](https://github.com/bazelbuild/bazelisk) as
 `bazel`. Bazel downloads the pinned Rust and Python toolchains. If mise is installed
